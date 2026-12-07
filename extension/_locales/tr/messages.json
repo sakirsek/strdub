@@ -1,0 +1,341 @@
+{
+  "extName": {
+    "message": "StrDub"
+  },
+  "extDescription": {
+    "message": "YouTube videolarını kendi bilgisayarınızda çalışan yapay zekâ ile kendi dilinize seslendirir: her konuşmacı kendi sesiyle, senkronlu. Ücretsiz ve yerel."
+  },
+  "askTitle": {
+    "message": "Bu videoyu {0} dublajlayayım mı?"
+  },
+  "askTitlePlain": {
+    "message": "Bu videoyu dublajlayayım mı?"
+  },
+  "askText": {
+    "message": "İlk cümleler yaklaşık 10 saniyede hazır olur; gerekirse video kısa süre bekletilir ki ses kaymasın."
+  },
+  "askYes": {
+    "message": "Evet, dublajla"
+  },
+  "askSubs": {
+    "message": "Yalnızca altyazı"
+  },
+  "askNo": {
+    "message": "Hayır"
+  },
+  "swapToDub": {
+    "message": "Sesli dublaj"
+  },
+  "swapToSubs": {
+    "message": "Yalnız altyazı"
+  },
+  "swapToDubTitle": {
+    "message": "Bu videoyu {0} sesle dinle"
+  },
+  "swapToDubTitlePlain": {
+    "message": "Dublajı dinle"
+  },
+  "swapToSubsTitle": {
+    "message": "{0} sesi kapat, yalnızca altyazı göster"
+  },
+  "swapToSubsTitlePlain": {
+    "message": "Dublajı kapat, yalnızca altyazı göster"
+  },
+  "pillDubOff": {
+    "message": "Dublajı kapat"
+  },
+  "pillSubsOff": {
+    "message": "Altyazıyı kapat"
+  },
+  "pillDub": {
+    "message": "{0} dublaj"
+  },
+  "pillDubPlain": {
+    "message": "Dublaj"
+  },
+  "pillSubs": {
+    "message": "{0} altyazı"
+  },
+  "pillSubsPlain": {
+    "message": "Altyazı"
+  },
+  "waitServerStarting": {
+    "message": "StrDub sunucusu başlatılıyor — video bekliyor"
+  },
+  "waitModelsLoading": {
+    "message": "StrDub modelleri yükleniyor — video bekliyor"
+  },
+  "waitDub": {
+    "message": "{0} ses hazırlanıyor — video birkaç saniye bekliyor"
+  },
+  "waitDubPlain": {
+    "message": "Dublaj hazırlanıyor — video birkaç saniye bekliyor"
+  },
+  "waitSubs": {
+    "message": "{0} altyazı hazırlanıyor — video birkaç saniye bekliyor"
+  },
+  "waitSubsPlain": {
+    "message": "Altyazı hazırlanıyor — video birkaç saniye bekliyor"
+  },
+  "statusStarting": {
+    "message": "Sunucu başlatılıyor…"
+  },
+  "statusStopped": {
+    "message": "Sunucu kapalı — düğmeye basınca ya da menüden başlar"
+  },
+  "statusSleeping": {
+    "message": "Sunucu uykuda — oynatınca başlar"
+  },
+  "statusLoading": {
+    "message": "Modeller yükleniyor…"
+  },
+  "statusProblem": {
+    "message": "Sunucu sorunu: {0}"
+  },
+  "statusConnecting": {
+    "message": "Bağlanıyor…"
+  },
+  "statusError": {
+    "message": "Hata: {0}"
+  },
+  "unknownError": {
+    "message": "bilinmiyor"
+  },
+  "statusDownloading": {
+    "message": "Ses indiriliyor…"
+  },
+  "statusAnalyzing": {
+    "message": "Konuşmalar bulunuyor…"
+  },
+  "prepDub": {
+    "message": "Dublaj hazırlanıyor…"
+  },
+  "prepDubCount": {
+    "message": "Dublaj hazırlanıyor · {0} / {1} cümle"
+  },
+  "prepSubs": {
+    "message": "Altyazı hazırlanıyor…"
+  },
+  "prepSubsCount": {
+    "message": "Altyazı hazırlanıyor · {0} / {1} cümle"
+  },
+  "statusDubOn": {
+    "message": "{0} dublaj açık"
+  },
+  "statusDubOnPlain": {
+    "message": "Dublaj açık"
+  },
+  "statusSubsOn": {
+    "message": "{0} altyazı açık"
+  },
+  "statusSubsOnPlain": {
+    "message": "Altyazı açık"
+  },
+  "problem_translator_unreachable": {
+    "message": "çeviri sunucusuna ulaşılamıyor ({0})"
+  },
+  "problem_translator_model_missing": {
+    "message": "{0} çeviri modeli kurulu değil (ollama pull {0})"
+  },
+  "problem_translator_auth": {
+    "message": "çeviri sunucusu API anahtarını reddetti"
+  },
+  "problem_load_failed": {
+    "message": "modeller yüklenemedi: {0}"
+  },
+  "problem_config_invalid": {
+    "message": "ayar dosyası hatalı: {0}"
+  },
+  "problem_loading": {
+    "message": "modeller yükleniyor…"
+  },
+  "job_youtube_bot": {
+    "message": "YouTube bu bağlantıyı geçici olarak bot sandı. Genellikle birkaç dakikada geçer: biraz sonra sayfayı yenileyip yeniden deneyin."
+  },
+  "job_live_unsupported": {
+    "message": "Canlı yayınlar henüz desteklenmiyor."
+  },
+  "srvChecking": {
+    "message": "kontrol ediliyor…"
+  },
+  "srvStarting": {
+    "message": "başlatılıyor…"
+  },
+  "srvLoading": {
+    "message": "modeller yükleniyor…"
+  },
+  "srvReady": {
+    "message": "sunucu hazır"
+  },
+  "srvProblem": {
+    "message": "sunucu sorunlu"
+  },
+  "srvDown": {
+    "message": "sunucu kapalı"
+  },
+  "srvStopping": {
+    "message": "durduruluyor…"
+  },
+  "stop": {
+    "message": "Durdur"
+  },
+  "serverCard": {
+    "message": "Sunucu"
+  },
+  "downTitleStopped": {
+    "message": "Sunucu kapalı"
+  },
+  "downTitleAsleep": {
+    "message": "Sunucu uykuda"
+  },
+  "downTextStopped": {
+    "message": "Durdurdun. Videoda dublaj düğmesine basınca ya da buradan başlar (~40 sn)."
+  },
+  "downTextAsleep": {
+    "message": "Bellek boş. Dublajlı video oynatınca kendiliğinden başlar (~40 sn); kullanılmayınca yine uykuya geçer."
+  },
+  "downTextInitial": {
+    "message": "Modeller ekran kartına yüklenir: genelde 40 sn, bilgisayar yeni açıldıysa 2 dk sürer."
+  },
+  "startFailedTitle": {
+    "message": "Sunucu buradan başlatılamadı"
+  },
+  "startFailedText": {
+    "message": "{0} Proje klasöründeki StrDub.cmd'yi çift tıklayarak başlatabilirsin. Başlatıcıyı kaydetmek için backend klasöründe bir kez çalıştır:"
+  },
+  "launcherNotRegistered": {
+    "message": "Başlatıcı Chrome'a kayıtlı değil."
+  },
+  "launcherFailed": {
+    "message": "Başlatıcı hata verdi: {0}."
+  },
+  "launcherNoReply": {
+    "message": "başlatıcı yanıt vermedi"
+  },
+  "launcher_no_venv": {
+    "message": "Python ortamı kurulu değil: önce setup.cmd'yi çalıştırın."
+  },
+  "startingTitle": {
+    "message": "Sunucu başlatılıyor…"
+  },
+  "startingText": {
+    "message": "Birkaç saniye içinde açılır; ardından modeller yüklenir."
+  },
+  "loadingTitle": {
+    "message": "Modeller yükleniyor…"
+  },
+  "loadingText": {
+    "message": "Konuşma tanıma, çeviri ve ses modelleri ekran kartına yükleniyor. Hazır olunca dublaj kendiliğinden başlar."
+  },
+  "problemTitle": {
+    "message": "Sunucu çalışıyor ama hazır değil"
+  },
+  "problemRetry": {
+    "message": "Birkaç saniye sonra tekrar bakın."
+  },
+  "startServer": {
+    "message": "Sunucuyu başlat"
+  },
+  "thisVideo": {
+    "message": "Bu video"
+  },
+  "subtitlesWord": {
+    "message": "altyazı"
+  },
+  "progressLabel": {
+    "message": "Hazırlanan cümleler"
+  },
+  "vQueued": {
+    "message": "sıraya alındı"
+  },
+  "vDownloading": {
+    "message": "ses indiriliyor…"
+  },
+  "vError": {
+    "message": "hata"
+  },
+  "vReady": {
+    "message": "{0} / {1} cümle hazır"
+  },
+  "vTranslated": {
+    "message": "{0} / {1} cümle çevrildi"
+  },
+  "vFinding": {
+    "message": "konuşmalar bulunuyor…"
+  },
+  "aheadEnd": {
+    "message": "sonuna kadar hazır"
+  },
+  "ahead": {
+    "message": "videonun {0} önünde"
+  },
+  "enabled": {
+    "message": "StrDub açık"
+  },
+  "enabledDesc": {
+    "message": "Kapalıyken YouTube'a hiç dokunmaz"
+  },
+  "outputHint": {
+    "message": "Açık videoya da hemen uygulanır"
+  },
+  "output": {
+    "message": "Çeviri"
+  },
+  "outDub": {
+    "message": "Ses + altyazı"
+  },
+  "outSubs": {
+    "message": "Yalnız altyazı"
+  },
+  "newVideo": {
+    "message": "Yeni videoda"
+  },
+  "modeAsk": {
+    "message": "Önce sor"
+  },
+  "modeAuto": {
+    "message": "Otomatik"
+  },
+  "duck": {
+    "message": "Orijinal ses"
+  },
+  "duckDesc": {
+    "message": "Dublaj çalarken orijinal sesin seviyesi"
+  },
+  "duckDescBg": {
+    "message": "Dublaj çalarken orijinal konuşmanın seviyesi; müzik ve ortam sesi korunur"
+  },
+  "subs": {
+    "message": "Altyazı"
+  },
+  "subSize": {
+    "message": "Boyut"
+  },
+  "subsDesc": {
+    "message": "Kaydırınca videodaki altyazı hemen değişir"
+  },
+  "pct": {
+    "message": "%{0}"
+  },
+  "cacheLoading": {
+    "message": "önbellek …"
+  },
+  "cacheUnknown": {
+    "message": "önbellek: —"
+  },
+  "cacheInfo": {
+    "message": "önbellek {0} · {1} video"
+  },
+  "cacheRule": {
+    "message": "{0} saattir kullanılmayan videolar ve {1} sınırını aşan kısım kendiliğinden silinir"
+  },
+  "cacheClear": {
+    "message": "Önbelleği temizle"
+  },
+  "cacheCleared": {
+    "message": "{0} silindi"
+  },
+  "cacheClearedKept": {
+    "message": "{0} silindi · açık video korundu"
+  }
+}

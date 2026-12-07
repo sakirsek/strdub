@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Created at run time or by setup: models, cache, logs, your own settings
+backend/config.toml
+backend/models/
+backend/cache/
+backend/logs/
+backend/native_host.json
+*.log
+*.part
+*.done
+
+# The voice engine comparison workspace: large models and voice recordings, kept local
+tts-lab/

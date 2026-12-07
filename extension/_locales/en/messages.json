@@ -1,0 +1,341 @@
+{
+  "extName": {
+    "message": "StrDub"
+  },
+  "extDescription": {
+    "message": "Dubs YouTube videos into your language with AI that runs on your own computer: every speaker in their own voice, in sync. Free and local."
+  },
+  "askTitle": {
+    "message": "Dub this video into {0}?"
+  },
+  "askTitlePlain": {
+    "message": "Dub this video?"
+  },
+  "askText": {
+    "message": "The first sentences are ready in about 10 seconds; if needed, the video pauses briefly so the voice stays in sync."
+  },
+  "askYes": {
+    "message": "Yes, dub it"
+  },
+  "askSubs": {
+    "message": "Subtitles only"
+  },
+  "askNo": {
+    "message": "No"
+  },
+  "swapToDub": {
+    "message": "Dubbed audio"
+  },
+  "swapToSubs": {
+    "message": "Subtitles only"
+  },
+  "swapToDubTitle": {
+    "message": "Listen to this video in {0}"
+  },
+  "swapToDubTitlePlain": {
+    "message": "Listen to the dub"
+  },
+  "swapToSubsTitle": {
+    "message": "Turn the {0} voice off, show subtitles only"
+  },
+  "swapToSubsTitlePlain": {
+    "message": "Turn the dub off, show subtitles only"
+  },
+  "pillDubOff": {
+    "message": "Turn dub off"
+  },
+  "pillSubsOff": {
+    "message": "Turn subtitles off"
+  },
+  "pillDub": {
+    "message": "{0} dub"
+  },
+  "pillDubPlain": {
+    "message": "Dub"
+  },
+  "pillSubs": {
+    "message": "{0} subtitles"
+  },
+  "pillSubsPlain": {
+    "message": "Subtitles"
+  },
+  "waitServerStarting": {
+    "message": "Starting the StrDub server — the video is waiting"
+  },
+  "waitModelsLoading": {
+    "message": "Loading the StrDub models — the video is waiting"
+  },
+  "waitDub": {
+    "message": "Preparing the {0} voice — the video waits a few seconds"
+  },
+  "waitDubPlain": {
+    "message": "Preparing the dub — the video waits a few seconds"
+  },
+  "waitSubs": {
+    "message": "Preparing {0} subtitles — the video waits a few seconds"
+  },
+  "waitSubsPlain": {
+    "message": "Preparing subtitles — the video waits a few seconds"
+  },
+  "statusStarting": {
+    "message": "Starting the server…"
+  },
+  "statusStopped": {
+    "message": "Server stopped — starts from the button or the menu"
+  },
+  "statusSleeping": {
+    "message": "Server asleep — starts when you play"
+  },
+  "statusLoading": {
+    "message": "Loading models…"
+  },
+  "statusProblem": {
+    "message": "Server problem: {0}"
+  },
+  "statusConnecting": {
+    "message": "Connecting…"
+  },
+  "statusError": {
+    "message": "Error: {0}"
+  },
+  "unknownError": {
+    "message": "unknown"
+  },
+  "statusDownloading": {
+    "message": "Downloading audio…"
+  },
+  "statusAnalyzing": {
+    "message": "Finding speech…"
+  },
+  "prepDub": {
+    "message": "Preparing the dub…"
+  },
+  "prepDubCount": {
+    "message": "Preparing the dub · {0} / {1} sentences"
+  },
+  "prepSubs": {
+    "message": "Preparing subtitles…"
+  },
+  "prepSubsCount": {
+    "message": "Preparing subtitles · {0} / {1} sentences"
+  },
+  "statusDubOn": {
+    "message": "{0} dub on"
+  },
+  "statusDubOnPlain": {
+    "message": "Dub on"
+  },
+  "statusSubsOn": {
+    "message": "{0} subtitles on"
+  },
+  "statusSubsOnPlain": {
+    "message": "Subtitles on"
+  },
+  "problem_translator_unreachable": {
+    "message": "cannot reach the translation server ({0})"
+  },
+  "problem_translator_model_missing": {
+    "message": "translation model {0} is not installed (ollama pull {0})"
+  },
+  "problem_translator_auth": {
+    "message": "the translation server refused the API key"
+  },
+  "problem_load_failed": {
+    "message": "the models could not load: {0}"
+  },
+  "problem_config_invalid": {
+    "message": "the settings file is invalid: {0}"
+  },
+  "problem_loading": {
+    "message": "loading models…"
+  },
+  "job_youtube_bot": {
+    "message": "YouTube took this connection for a bot for a while. It usually passes in a few minutes: reload the page and try again a little later."
+  },
+  "job_live_unsupported": {
+    "message": "Live streams are not supported yet."
+  },
+  "srvChecking": {
+    "message": "checking…"
+  },
+  "srvStarting": {
+    "message": "starting…"
+  },
+  "srvLoading": {
+    "message": "loading models…"
+  },
+  "srvReady": {
+    "message": "server ready"
+  },
+  "srvProblem": {
+    "message": "server problem"
+  },
+  "srvDown": {
+    "message": "server off"
+  },
+  "srvStopping": {
+    "message": "stopping…"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "serverCard": {
+    "message": "Server"
+  },
+  "downTitleStopped": {
+    "message": "Server off"
+  },
+  "downTitleAsleep": {
+    "message": "Server asleep"
+  },
+  "downTextStopped": {
+    "message": "You stopped it. It starts from the dub button on a video, or from here (~40 s)."
+  },
+  "downTextAsleep": {
+    "message": "Memory is free. It starts by itself when you play a dubbed video (~40 s) and goes to sleep again when unused."
+  },
+  "downTextInitial": {
+    "message": "The models load onto the GPU: usually 40 s, 2 min right after the computer starts."
+  },
+  "startFailedTitle": {
+    "message": "Could not start the server from here"
+  },
+  "startFailedText": {
+    "message": "{0} You can start it by double-clicking StrDub.cmd in the project folder. To register the launcher, run this once in the backend folder:"
+  },
+  "launcherNotRegistered": {
+    "message": "The launcher is not registered with Chrome."
+  },
+  "launcherFailed": {
+    "message": "The launcher failed: {0}."
+  },
+  "launcherNoReply": {
+    "message": "the launcher did not answer"
+  },
+  "launcher_no_venv": {
+    "message": "The Python environment is not installed: run setup.cmd first."
+  },
+  "startingTitle": {
+    "message": "Starting the server…"
+  },
+  "startingText": {
+    "message": "It opens in a few seconds, then the models load."
+  },
+  "loadingTitle": {
+    "message": "Loading models…"
+  },
+  "loadingText": {
+    "message": "Speech recognition, translation and voice models are loading onto the GPU. Dubbing starts by itself when they are ready."
+  },
+  "problemTitle": {
+    "message": "The server is running but not ready"
+  },
+  "problemRetry": {
+    "message": "Check again in a few seconds."
+  },
+  "startServer": {
+    "message": "Start server"
+  },
+  "thisVideo": {
+    "message": "This video"
+  },
+  "subtitlesWord": {
+    "message": "subtitles"
+  },
+  "progressLabel": {
+    "message": "Prepared sentences"
+  },
+  "vQueued": {
+    "message": "queued"
+  },
+  "vDownloading": {
+    "message": "downloading audio…"
+  },
+  "vError": {
+    "message": "error"
+  },
+  "vReady": {
+    "message": "{0} / {1} sentences ready"
+  },
+  "vTranslated": {
+    "message": "{0} / {1} sentences translated"
+  },
+  "vFinding": {
+    "message": "finding speech…"
+  },
+  "aheadEnd": {
+    "message": "ready to the end"
+  },
+  "ahead": {
+    "message": "{0} ahead of the video"
+  },
+  "enabled": {
+    "message": "StrDub on"
+  },
+  "enabledDesc": {
+    "message": "When off, it does not touch YouTube at all"
+  },
+  "outputHint": {
+    "message": "Applies to the open video right away"
+  },
+  "output": {
+    "message": "Translation"
+  },
+  "outDub": {
+    "message": "Voice + subtitles"
+  },
+  "outSubs": {
+    "message": "Subtitles only"
+  },
+  "newVideo": {
+    "message": "On a new video"
+  },
+  "modeAsk": {
+    "message": "Ask first"
+  },
+  "modeAuto": {
+    "message": "Automatic"
+  },
+  "duck": {
+    "message": "Original audio"
+  },
+  "duckDesc": {
+    "message": "Level of the original audio while the dub plays"
+  },
+  "duckDescBg": {
+    "message": "Level of the original speech while the dub plays; music and ambience stay"
+  },
+  "subs": {
+    "message": "Subtitles"
+  },
+  "subSize": {
+    "message": "Size"
+  },
+  "subsDesc": {
+    "message": "The video's subtitles change as you drag"
+  },
+  "pct": {
+    "message": "{0}%"
+  },
+  "cacheLoading": {
+    "message": "cache …"
+  },
+  "cacheUnknown": {
+    "message": "cache: —"
+  },
+  "cacheInfo": {
+    "message": "cache {0} · {1} videos"
+  },
+  "cacheRule": {
+    "message": "Videos unused for {0} h, and anything over {1}, are deleted automatically"
+  },
+  "cacheClear": {
+    "message": "Clear cache"
+  },
+  "cacheCleared": {
+    "message": "{0} deleted"
+  },
+  "cacheClearedKept": {
+    "message": "{0} deleted · open video kept"
+  }
+}

@@ -1,0 +1,165 @@
+/* StrDub in-player UI: follows YouTube's dark player style; the one accent is the amber "on air" lamp */
+.strdub-badge,
+.strdub-ask,
+.strdub-wait,
+.strdub-pill {
+  --td-amber: #f0b45a;
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+  color: #fff;
+}
+.strdub-tag { font: 500 11px/1 "IBM Plex Mono", Consolas, ui-monospace, monospace; color: #f0b45a; letter-spacing: 0.02em; }
+.strdub-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8a7a5e; }
+
+/* Status badge, top left */
+.strdub-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 70%;
+  padding: 6px 12px 6px 9px;
+  border-radius: 16px;
+  background: rgba(18, 18, 18, 0.86);
+  font-size: 12.5px;
+  line-height: 1.3;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.strdub-badge.hidden { opacity: 0; }
+.strdub-badge.ok .strdub-dot { background: #f0b45a; box-shadow: 0 0 8px rgba(240, 180, 90, 0.7); }
+.strdub-badge.wait .strdub-dot { animation: strdub-pulse 1.2s ease-in-out infinite; }
+.strdub-badge.error { background: rgba(60, 22, 18, 0.94); }
+.strdub-badge.error .strdub-dot { background: #ef7d6a; }
+@keyframes strdub-pulse { 50% { background: #f0b45a; } }
+
+/* Translated subtitles */
+.strdub-subs {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  z-index: 59;
+  max-width: 80%;
+  padding: 3px 10px;
+  background: rgba(8, 8, 8, 0.78);
+  color: #fff;
+  font: 400 20px/1.35 "Roboto", "Segoe UI", Arial, sans-serif;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.strdub-subs:empty { display: none; }
+
+/* The "Dub this video?" card */
+.strdub-ask {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 61;
+  box-sizing: border-box;
+  width: min(400px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(28, 28, 28, 0.95);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.3s;
+}
+.strdub-ask.hidden { opacity: 0; pointer-events: none; }
+.strdub-ask-head { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; }
+.strdub-ask-head .strdub-dot { width: 10px; height: 10px; background: #f0b45a; box-shadow: 0 0 10px rgba(240, 180, 90, 0.6); }
+.strdub-ask-text { margin: 0; font-size: 12.5px; line-height: 1.45; color: #c8c8c8; }
+.strdub-ask-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.strdub-ask button {
+  border-radius: 18px;
+  padding: 9px 16px;
+  font: 500 13px "Roboto", "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+}
+.strdub-yes { border: 0; background: #f0b45a; color: #1a1406; }
+.strdub-yes:hover { background: #f6c477; }
+.strdub-no { border: 1px solid #4a4a4a; background: transparent; color: #eaeaea; font-weight: 400 !important; }
+.strdub-no:hover { background: rgba(255, 255, 255, 0.08); }
+.strdub-ask button:focus-visible, .strdub-pill:focus-visible, .strdub-swap:focus-visible { outline: 2px solid #f0b45a; outline-offset: 2px; }
+
+/* The centre indicator while the video waits for its dub */
+.strdub-wait {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 40px);
+  padding: 12px 18px;
+  border-radius: 24px;
+  background: rgba(18, 18, 18, 0.9);
+  font-size: 14px;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.strdub-wait.hidden { opacity: 0; }
+.strdub-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #4a4a4a;
+  border-top-color: #f0b45a;
+  animation: strdub-spin 0.9s linear infinite;
+}
+@keyframes strdub-spin { to { transform: rotate(360deg); } }
+
+/* The on/off button bottom right, shown with the player controls */
+/* Button group bottom right: [voice/subtitles switch] [on/off] */
+.strdub-ctl {
+  position: absolute;
+  right: 14px;
+  bottom: 60px;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.25s;
+}
+.strdub-swap {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  padding: 7px 13px;
+  background: rgba(18, 18, 18, 0.86);
+  color: #e6e6e6;
+  font: 400 12.5px "Roboto", "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+}
+.strdub-swap:hover { background: rgba(40, 40, 40, 0.92); color: #fff; }
+.strdub-swap[hidden] { display: none; }
+.strdub-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 18px;
+  padding: 8px 14px 8px 11px;
+  background: rgba(18, 18, 18, 0.86);
+  font: 400 12.5px "Roboto", "Segoe UI", Arial, sans-serif;
+  color: #fff;
+  cursor: pointer;
+}
+.strdub-pill .strdub-dot { background: #6a6a6a; }
+.strdub-pill.on .strdub-dot { background: #f0b45a; }
+.strdub-pill:hover { background: rgba(40, 40, 40, 0.92); }
+.strdub-ctl.hidden,
+.ytp-autohide .strdub-ctl { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .strdub-spin, .strdub-badge.wait .strdub-dot { animation: none; }
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <!-- Texts come from _locales/<language>/messages.json: data-i18n fills textContent,
+       data-i18n-title and data-i18n-aria-label fill those attributes (popup.js). -->
+  <header>
+    <div class="brand">
+      <span class="lamp" id="lamp" aria-hidden="true"></span>
+      <h1>StrDub</h1>
+    </div>
+    <div class="srv">
+      <span class="mono server" id="server" role="status" data-i18n="srvChecking"></span>
+      <button type="button" class="power" id="stop" data-i18n="stop" hidden></button>
+    </div>
+  </header>
+
+  <section class="card down" id="down" data-i18n-aria-label="serverCard" hidden>
+    <p class="down-title" id="downTitle" data-i18n="downTitleStopped"></p>
+    <p id="downText" data-i18n="downTextInitial"></p>
+    <button type="button" class="btn" id="start" data-i18n="startServer"></button>
+    <code class="mono" id="downCode" hidden></code>
+  </section>
+
+  <section class="card" id="video" data-i18n-aria-label="thisVideo" hidden>
+    <div class="card-head">
+      <span class="eyebrow" data-i18n="thisVideo"></span>
+      <span class="mono accent" id="langs"></span>
+    </div>
+    <p class="title" id="vtitle"></p>
+    <div class="bar" id="bar" role="progressbar" data-i18n-aria-label="progressLabel" aria-valuemin="0"><div id="barFill"></div></div>
+    <div class="mono meta"><span id="count"></span><span id="ahead"></span></div>
+  </section>
+
+  <div class="settings">
+    <div class="row">
+      <div class="label">
+        <label for="enabled" data-i18n="enabled"></label>
+        <span class="desc" data-i18n="enabledDesc"></span>
+      </div>
+      <input type="checkbox" role="switch" class="switch" id="enabled" />
+    </div>
+
+    <div class="row" role="radiogroup" aria-labelledby="outLbl" data-i18n-title="outputHint">
+      <span class="lbl" id="outLbl" data-i18n="output"></span>
+      <div class="seg">
+        <input type="radio" name="output" id="outDub" value="dub" /><label for="outDub" data-i18n="outDub"></label>
+        <input type="radio" name="output" id="outSubs" value="subs" /><label for="outSubs" data-i18n="outSubs"></label>
+      </div>
+    </div>
+
+    <div class="row" role="radiogroup" aria-labelledby="modeLbl">
+      <span class="lbl" id="modeLbl" data-i18n="newVideo"></span>
+      <div class="seg">
+        <input type="radio" name="mode" id="modeAsk" value="ask" /><label for="modeAsk" data-i18n="modeAsk"></label>
+        <input type="radio" name="mode" id="modeAuto" value="auto" /><label for="modeAuto" data-i18n="modeAuto"></label>
+      </div>
+    </div>
+
+    <div class="row col" id="duckRow">
+      <div class="label-line">
+        <label for="duck" data-i18n="duck"></label>
+        <span class="mono accent" id="duckVal"></span>
+      </div>
+      <input type="range" id="duck" min="0" max="60" step="5" aria-describedby="duckDesc" />
+      <span class="desc" id="duckDesc" data-i18n="duckDesc"></span>
+    </div>
+
+    <div class="row col last" id="subsRow">
+      <div class="label-line">
+        <label for="subs" data-i18n="subs"></label>
+        <input type="checkbox" role="switch" class="switch" id="subs" aria-describedby="subsDesc" />
+      </div>
+      <div class="label-line size">
+        <label for="subSize" data-i18n="subSize"></label>
+        <input type="range" id="subSize" min="70" max="200" step="10" />
+        <span class="mono accent" id="subSizeVal"></span>
+      </div>
+      <span class="desc" id="subsDesc" data-i18n="subsDesc"></span>
+    </div>
+  </div>
+
+  <footer class="mono">
+    <span id="cacheInfo" data-i18n="cacheLoading"></span>
+    <button type="button" class="link" id="clear" data-i18n="cacheClear" hidden></button>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

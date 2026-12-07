@@ -1,0 +1,65 @@
+# StrDub settings. Copy this file to config.toml (setup.cmd does) and change what you need;
+# anything left out keeps the default shown here. Restart StrDub after a change
+# (tray menu: Quit, then StrDub.cmd; or Stop in the extension and play a video).
+#
+# Every key can also be set as an environment variable STRDUB_<KEY>, e.g. STRDUB_TARGET_LANG=de;
+# environment variables win over this file. Keys are flat: do not put them under a [section].
+#
+# After changing languages or models, run `uv run python -m strdub.download` in backend/
+# (or setup.cmd) to fetch what the new settings need.
+
+# ---- Languages ----
+# The language to dub into, as an ISO 639-1 code: tr, de, es, fr, it, pt, ja, ko, zh, ar, hi, ru...
+# With tts = "xtts" it must be one of XTTS's 17 languages:
+#   en es fr de it pt pl tr ru nl cs ar zh hu ko ja hi
+# Piper has voices for 50+ languages (uv run python -m strdub.download --list-voices).
+target_lang = "tr"
+# The videos' language: "auto" detects it per video; set e.g. "en" to skip detection.
+source_lang = "auto"
+
+# ---- Speech recognition (faster-whisper) ----
+# Any faster-whisper model: tiny, base, small, medium, large-v3, large-v3-turbo, distil-large-v3,
+# or the path of a local CTranslate2 model folder. Downloaded on first use.
+whisper_model = "large-v3-turbo"
+whisper_device = "cuda"            # "cpu" works too, slowly
+whisper_compute = "int8_float16"   # on the CPU use "int8"
+
+# ---- Translation ----
+# "ollama": a model in Ollama (https://ollama.com). The download step runs `ollama pull` for you.
+# "openai": any server with an OpenAI-compatible API, local or remote:
+#     LM Studio      translate_url = "http://127.0.0.1:1234/v1"
+#     llama-server   translate_url = "http://127.0.0.1:8080/v1"
+#     vLLM           translate_url = "http://127.0.0.1:8000/v1"
+#     OpenRouter     translate_url = "https://openrouter.ai/api/v1"
+#     OpenAI         translate_url = "https://api.openai.com/v1"
+# A remote service receives the video's transcript: StrDub is no longer fully local then.
+translator = "ollama"
+translate_url = ""                    # empty = the default for the backend (Ollama: http://127.0.0.1:11434)
+translate_model = "translategemma:4b" # e.g. translategemma:12b, qwen3:8b, gemma3:12b, gpt-4o-mini
+translate_api_key = ""                # for "openai"; better kept in the STRDUB_TRANSLATE_API_KEY environment variable
+
+# ---- Voice ----
+# "xtts": each speaker gets their own cloned voice (GPU, ~2 GB VRAM). The model is under the
+#         Coqui Public Model License: non-commercial use only.
+# "piper": one fixed voice, runs on the CPU, many languages, no cloning.
+tts = "xtts"
+piper_voice = ""      # a voice name such as "de_DE-thorsten-medium"; empty = the first one downloaded for target_lang
+tts_speed = 1.0       # Piper's base speaking rate
+torch_device = "cuda" # for XTTS, Demucs and ECAPA
+
+# Keep the background (music, ambience) under the dub: Demucs separates the speech.
+# false = the original is only turned down while the dub speaks.
+separate = true
+demucs_model = "htdemucs"
+# Speaker separation: raise it to tell more speakers apart, lower it if one person gets several voices.
+speaker_threshold = 0.45
+
+# ---- Server ----
+host = "127.0.0.1"
+port = 7788           # if you change it, change PORT in extension/background.js and the port in extension/manifest.json
+
+# ---- Cache and memory ----
+cache_dir = "cache"   # relative to backend/
+cache_hours = 24      # a video's audio and clips are deleted this long after it was last watched
+cache_mb = 2048       # past this size, the least recently watched videos go first
+idle_minutes = 15     # the server exits after this long without a dubbed video, freeing the GPU (0 = never)

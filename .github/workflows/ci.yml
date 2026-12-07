@@ -1,0 +1,27 @@
+# Tests on every push to main and on pull requests. They need no GPU and no models, so only the
+# libraries they import are installed (not PyTorch and the model stack).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Backend and extension message tests
+        working-directory: backend
+        run: uv run --no-project --python 3.12 --with pytest --with httpx python -m pytest tests -q
+      - name: Extension scripts parse
+        shell: bash
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+          node -e "for (const f of process.argv.slice(1)) JSON.parse(require('fs').readFileSync(f, 'utf8'))" \
+            extension/manifest.json extension/_locales/*/messages.json
