@@ -18,7 +18,8 @@ is nothing to pay.
   If a translation would run long, StrDub asks for a shorter one, then speeds the voice up a little; as a
   last resort it slows the video slightly for that sentence. If you seek to a part that is not ready, the video
   waits instead of letting the voice fall behind.
-- **Any language you pick, any model you like.** The target language is a setting. Speech recognition is any
+- **Any language you pick, any model you like.** Pick the dub language in the extension's popup; switching it
+  mid-video redoes only the translation and the voice. Speech recognition is any
   [faster-whisper](https://github.com/SYSTRAN/faster-whisper) model. Translation runs on any model in
   [Ollama](https://ollama.com) or on any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, OpenRouter,
   OpenAI. The voice is XTTS v2 (cloning, 17 languages) or [Piper](https://github.com/OHF-Voice/piper1-gpl) (one
@@ -60,8 +61,8 @@ computer starts); after that the first sentences are ready in about 10 s, and th
 language.
 
 The button at the bottom right of the player turns the dub on and off and switches between voice and subtitles.
-The toolbar popup has the settings: ask first or dub automatically, voice or subtitles only, how loud the
-original stays under the dub, subtitle size, and the cache. It can also stop the server.
+The toolbar popup has the settings: the dub language, ask first or dub automatically, voice or subtitles only,
+how loud the original stays under the dub, subtitle size, and the cache. It can also stop the server.
 
 **`StrDub.cmd`** starts the server in the system tray yourself (grey = loading, amber = ready, coral = a
 problem). From the tray menu you can open the settings file, the cache folder and the log, and turn on
@@ -75,7 +76,7 @@ with its default. Restart the server after a change. Every key can also be set a
 
 | Key | Default | |
 |---|---|---|
-| `target_lang` | `tr` | The language to dub into (ISO 639-1). |
+| `target_lang` | `tr` | The default dub language (ISO 639-1); the popup can pick another one. |
 | `source_lang` | `auto` | The videos' language; `auto` detects it per video. |
 | `whisper_model` | `large-v3-turbo` | Any faster-whisper model, or a local CTranslate2 folder. |
 | `translator` | `ollama` | `ollama`, or `openai` for any OpenAI-compatible server. |
@@ -92,17 +93,21 @@ with its default. Restart the server after a change. Every key can also be set a
 
 ### Languages
 
-`target_lang` decides everything that depends on the language: the translation prompt, the voice's language,
-the speech check after synthesis, and the text clean-up before it.
+The popup's **Dub language** menu lists the languages the voice models can speak; `target_lang` is the one used
+until you pick another. The language decides the translation prompt, the voice's language, the speech check after
+synthesis and the text clean-up before it. Switching it on an open video keeps the transcript and the speakers'
+voices, redoes the translation and the voice from the playback position on, and holds the video until the new
+language is ready.
 
 - **XTTS v2** speaks English, Spanish, French, German, Italian, Portuguese, Polish, Turkish, Russian, Dutch,
   Czech, Arabic, Chinese, Hungarian, Korean, Japanese and Hindi.
-- **Piper** covers 50+ languages with one fixed voice each (no cloning). List the voices for your language with
-  `uv run python -m strdub.download --list-voices` in `backend/`.
+- **Piper** covers 50+ languages with one fixed voice each (no cloning). To offer a language XTTS does not speak,
+  download a Piper voice for it in `backend/`: `uv run python -m strdub.download --lang sw` (list the voices
+  with `--list-voices --lang sw`). After a server restart the language appears in the menu.
 - The translation models' language coverage varies; TranslateGemma covers 55 languages.
 
-After changing the language or the models, run `setup.cmd` again (or `uv run python -m strdub.download` in
-`backend/`) to fetch what the new settings need.
+After changing the models, run `setup.cmd` again (or `uv run python -m strdub.download` in `backend/`) to fetch
+what the new settings need.
 
 ### Memory
 
@@ -150,8 +155,9 @@ around it, and holds the video when playback reaches the horizon.
 
 ### Extending
 
-- **A voice engine:** write a class with `name`, `cheap`, `clones` and `synth(text, speed, voice)` (see the
-  `TTS` protocol in [`tts.py`](backend/strdub/tts.py)) and add a factory to `ENGINES`. Then `tts = "<name>"`.
+- **A voice engine:** write a class with `name`, `cheap`, `clones`, `languages` and
+  `synth(text, lang, speed, voice)` (see the `TTS` protocol in [`tts.py`](backend/strdub/tts.py)) and add a
+  factory to `ENGINES`. Then `tts = "<name>"`.
 - **A translation backend:** subclass `Translator` in [`translate.py`](backend/strdub/translate.py), implement
   `_complete(prompt)` (and `check()` to report problems), and add it to `make_translator`.
 - **Text rules for a language:** add a function to `RULES` in [`textnorm.py`](backend/strdub/textnorm.py).

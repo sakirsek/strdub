@@ -38,10 +38,23 @@ def test_file_then_env(reload_config):
     assert c.PORT == 9100  # the environment wins over the file
 
 
-def test_target_language_invalidates_cache(reload_config):
+def test_cache_signature(reload_config):
+    """The dub language is kept per video (changing it redoes only the translations), so it is not part of
+    the signature; the models are."""
     a = reload_config('target_lang = "de"').PIPELINE_SIGNATURE
-    b = reload_config('target_lang = "es"').PIPELINE_SIGNATURE
-    assert a != b
+    assert a == reload_config('target_lang = "es"').PIPELINE_SIGNATURE
+    assert a != reload_config('target_lang = "de"\ntranslate_model = "qwen3:8b"').PIPELINE_SIGNATURE
+
+
+def test_piper_voice_per_language(reload_config, tmp_path, monkeypatch):
+    c = reload_config()
+    monkeypatch.setattr(c, "PIPER_DIR", tmp_path)
+    for name in ("de_DE-thorsten-high", "de_DE-thorsten-medium", "sw_CD-lanfrica-medium"):
+        (tmp_path / f"{name}.onnx").write_bytes(b"")
+    assert c.piper_voice_for("de").name == "de_DE-thorsten-medium.onnx"  # medium preferred
+    assert c.piper_voice_for("pt-BR").name.startswith("pt_")  # none: a path that does not exist
+    assert not c.piper_voice_for("pt").exists()
+    assert c.piper_langs() == ["de", "sw"]
 
 
 def test_sections_are_rejected(reload_config):

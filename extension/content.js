@@ -21,7 +21,9 @@
   // mode: 'ask' = ask on every new video, 'auto' = start without asking
   // output: 'dub' = dubbed voice (+ subtitles), 'subs' = translated subtitles only; subSize: subtitle size (%)
   // userStopped: the server was stopped from the popup; only a click on dub starts it again
-  const settings = { enabled: true, mode: 'ask', duck: 0.15, subs: true, output: 'dub', subSize: 100, userStopped: false };
+  // dubLang: the dub language picked in the popup (null = the server's default, target_lang)
+  const settings = { enabled: true, mode: 'ask', duck: 0.15, subs: true, output: 'dub', subSize: 100, userStopped: false,
+    dubLang: null };
 
   // ---- text ----
   // After the extension is reloaded or updated, the copy of this script already in an open tab is orphaned:
@@ -34,7 +36,7 @@
     }
   };
   const T = (key, ...args) => (message(key) || key).replace(/\{(\d)\}/g, (_, i) => args[i] ?? '');
-  let targetLang = null;   // the server's dub language (code), remembered between visits
+  let serverTarget = null; // the server's default dub language (code), remembered between visits
   const langName = (code) => {
     try {
       return new Intl.DisplayNames([chrome.i18n.getUILanguage()], { type: 'language' }).of(code);
@@ -43,7 +45,10 @@
     }
   };
   // A message that names the dub language, or its plain variant while the language is not known
-  const tl = (key) => (targetLang ? T(key, langName(targetLang)) : T(key + 'Plain'));
+  const tl = (key) => {
+    const lang = dubTarget();
+    return lang ? T(key, langName(lang)) : T(key + 'Plain');
+  };
   const problemText = (code, arg, fallback) =>
     (code && message('problem_' + code) ? T('problem_' + code, arg) : fallback);
 
@@ -140,21 +145,31 @@
     for (const e of [badge, subs, waitEl, ask, ctl]) e?.remove();
   }
 
-  function setTarget(code) {
-    if (!code || code === targetLang) return;
-    targetLang = code;
-    if (alive()) chrome.storage.local.set({ target: code });
+  // The language this video is dubbed into: the popup's pick, else what the server works in, else its default
+  function dubTarget() {
+    return settings.dubLang || job?.target || serverTarget;
+  }
+
+  function setServerTarget(code) {
+    if (!code || code === serverTarget) return;
+    serverTarget = code;
+    if (alive()) chrome.storage.local.set({ serverTarget: code });
   }
 
   // ---- settings ----
-  chrome.storage.local.get({ ...settings, target: null }).then((s) => {
-    targetLang = targetLang || s.target;
-    delete s.target;
+  chrome.storage.local.get({ ...settings, serverTarget: null }).then((s) => {
+    serverTarget = serverTarget || s.serverTarget;
+    delete s.serverTarget;
     Object.assign(settings, s);
   });
   chrome.storage.onChanged.addListener((ch) => {
-    if (ch.target?.newValue) targetLang = ch.target.newValue;
+    if (ch.serverTarget?.newValue) serverTarget = ch.serverTarget.newValue;
     for (const k of Object.keys(ch)) if (k in settings) settings[k] = ch[k].newValue;
+    // Another dub language: start this video's dub over in it (the video waits, as on a seek to an unready part)
+    if ('dubLang' in ch && consent && vid) {
+      resetVideoState();
+      setTimeout(poll, 0);
+    }
     if (!settings.enabled) teardown();
     else retryNext = true;
     if (settings.mode === 'auto' && consent === null && vid) setConsent(settings.output);
@@ -313,7 +328,7 @@
 
   function startServer() {
     startingAt = Date.now();
-    if (settings.userStopped) chrome.storage.local.set({ userStopped: false });
+    if (settings.userStopped && alive()) chrome.storage.local.set({ userStopped: false });
     dbg('starting the server');
     send({ type: 'start' }).then((r) => {
       if (!r?.ok) {
@@ -332,7 +347,7 @@
     const hide = kind === 'ok' && Date.now() - badgeOkSince > 2500;
     const cls = `strdub-badge ${kind}${hide ? ' hidden' : ''}`;
     if (badge.className !== cls) badge.className = cls;
-    const tag = targetLang ? targetLang.toUpperCase() : '';
+    const tag = (dubTarget() || '').toUpperCase();
     if (badgeTag.textContent !== tag) badgeTag.textContent = tag;
     if (badgeText.textContent !== text) badgeText.textContent = text;
   }
@@ -542,7 +557,8 @@
     clips.set(u.id, entry);
     loadingClips++;
     try {
-      const r = await send({ type: 'clip', path: `/jobs/${vid}/clips/${u.id}` });
+      const lang = job?.target ? `?target=${job.target}` : '';
+      const r = await send({ type: 'clip', path: `/jobs/${vid}/clips/${u.id}${lang}` });
       if (r.error) dbg('could not load clip', u.id, r.error);
       if (r.error || clips.get(u.id) !== entry) {
         if (clips.get(u.id) === entry) clips.delete(u.id);
@@ -649,9 +665,11 @@
     // The video plays or waits for its dub: the server counts it as "in use" (a paused tab does not count).
     const playing = !v.paused || autoPaused !== null;
     try {
-      const q = `/jobs/${askedFor}?t=${t.toFixed(2)}&since=${since}&mode=${consent}&play=${playing ? 1 : 0}${retryNext ? '&retry=1' : ''}`;
+      const lang = settings.dubLang;
+      const q = `/jobs/${askedFor}?t=${t.toFixed(2)}&since=${since}&mode=${consent}&play=${playing ? 1 : 0}`
+        + (retryNext ? '&retry=1' : '') + (lang ? `&target=${lang}` : '');
       const r = await send({ type: 'api', path: q });
-      if (askedFor !== vid) return;
+      if (askedFor !== vid || lang !== settings.dubLang) return; // the video or the language changed meanwhile
       if (r.error) {
         serverDown = !!r.down;
         serverLoading = r.status === 503;
@@ -668,7 +686,6 @@
       wantStart = false;
       retryNext = false;
       const d = r.data;
-      setTarget(d.target);
       if (d.background) bgMode = true;
       let added = false;
       for (const nu of d.units) if (nu.bg) bgMode = true;
@@ -875,7 +892,7 @@
       consent,
       title: job?.title || document.title.replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, ''),
       lang: job?.lang || null,
-      target: targetLang,
+      target: dubTarget(),
       state: job?.state || null,
       units: job?.progress?.units || null,
       ahead,
@@ -883,7 +900,7 @@
   });
 
   // The dub language for the ask card, before any video is dubbed (fails quietly if the server is off)
-  send({ type: 'api', path: '/health' }).then((r) => setTarget(r?.data?.target));
+  send({ type: 'api', path: '/health' }).then((r) => setServerTarget(r?.data?.target));
   ticker = setInterval(tick, TICK_MS);
   (function loop() {
     poll().finally(() => setTimeout(loop, POLL_MS));

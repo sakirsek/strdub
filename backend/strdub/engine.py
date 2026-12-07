@@ -38,7 +38,6 @@ from .translate import make_translator
 
 log = logging.getLogger("strdub")
 
-LANG = config.TARGET_LANG
 ACTIVE_TIMEOUT = 15.0  # a job not polled for this long is parked
 SKIP_PARTIAL = 0.6     # if playback is this far into a sentence, it does not wait for that sentence...
 JOIN_LEFT = 1.0        # ...but if it lasts longer than this, it is still voiced: the extension joins midway
@@ -50,7 +49,7 @@ VERIFY_RETRY = 0.3     # if the dub, transcribed back, has a higher error rate t
 BG_FILL = 1.5          # if the next sentence is this close, the clip's background runs up to it (original stays down)
 SCAN_BLOCK = 90.0      # audio scanned at a time (s)
 SCAN_OVERLAP = 32.0    # extra audio decoded for a speech window that crosses the block boundary
-SIGNATURE = "v9|" + config.PIPELINE_SIGNATURE
+SIGNATURE = "v10|" + config.PIPELINE_SIGNATURE
 # Length-aware translation: if the dub would overrun its time by more than this ratio,
 # the translation model is asked for a short, word-limited dubbing translation.
 SHORTEN_AT = 1.15
@@ -100,6 +99,7 @@ class Job:
         self._marked = 0.0  # when the cache's "last used" mark was last touched
         self.source: Source | None = None
         self.mode = "dub"  # dub = dubbed voice + subtitles, subs = subtitles only (the last poll decides)
+        self.target = config.TARGET_LANG  # the dub language (the last poll decides)
         self._load_cache()
 
     # ---- state ----
@@ -148,6 +148,19 @@ class Job:
     def window(self, wid: int) -> Window:
         return next(w for w in self.windows if w.id == wid)
 
+    def set_target(self, lang: str) -> None:
+        """Another dub language: the translations and clips are redone. The transcript, the speakers and
+        their voice references stay: they do not depend on the language."""
+        with self.lock:
+            old, self.target = self.target, lang
+            v = self.bump()
+            for u in self.units:
+                u.tr, u.status, u.dur, u.speed, u.speech, u.bg, u.v = None, "pending", 0.0, 1.0, 0.0, False, v
+            if self.state == "done":
+                self.state = "running"
+        shutil.rmtree(self.dir / "clips" / old, ignore_errors=True)
+        log.info("[%s] Dub language: %s -> %s", self.video_id, old, lang)
+
     def waiting(self) -> tuple[str, ...]:
         """Sentence states that do not count as ready yet in this mode."""
         return ("pending",) if self.mode == "subs" else ("pending", "text")
@@ -186,7 +199,7 @@ class Job:
                 "title": self.title,
                 "duration": self.duration,
                 "lang": self.lang,
-                "target": LANG,
+                "target": self.target,
                 "version": self.version,
                 "focus": self.focus,
                 "horizon": self.horizon(),
@@ -209,6 +222,7 @@ class Job:
                 self._reset_files()
                 return
             self.title, self.duration, self.lang = d["title"], d["duration"], d["lang"]
+            self.target = d.get("target", self.target)
             self.windows = [Window(**w) for w in d["windows"]]
             self.scanned = d["scanned"]
             self.units = [Unit(**u) for u in d["units"]]
@@ -237,7 +251,7 @@ class Job:
         with self.lock:
             d = {
                 "signature": SIGNATURE,
-                "title": self.title, "duration": self.duration, "lang": self.lang,
+                "title": self.title, "duration": self.duration, "lang": self.lang, "target": self.target,
                 "windows": [asdict(w) for w in self.windows],
                 "scanned": self.scanned,
                 "units": [asdict(u) for u in self.units],
@@ -248,8 +262,8 @@ class Job:
         tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self._cache_file())
 
-    def clip_path(self, uid: int) -> Path:
-        return self.dir / "clips" / f"{uid}.ogg"
+    def clip_path(self, uid: int, target: str | None = None) -> Path:
+        return self.dir / "clips" / (target or self.target) / f"{uid}.ogg"
 
     def voice_path(self, sid: int) -> Path:
         return self.dir / "voices" / f"{sid}.wav"
@@ -273,13 +287,12 @@ class Engine:
         log.info("Settings: %s", config.summary())
         log.info("Loading Whisper (%s)...", config.WHISPER_MODEL)
         self.asr = Transcriber(config.WHISPER_MODEL, config.WHISPER_DEVICE, config.WHISPER_COMPUTE)
-        # Whisper checks the dub by transcribing it back, in the target language (if Whisper knows it).
-        wl = LANG.split("-")[0]
-        self.verify_lang = wl if wl in getattr(self.asr.model, "supported_languages", []) else None
+        # Whisper checks the dub by transcribing it back, in the dub language (if Whisper knows it).
+        self.whisper_langs = set(getattr(self.asr.model, "supported_languages", []))
         # Let the translation model settle on the GPU before the others: if Ollama finds no room,
         # it moves some layers to the CPU and translation slows down.
         self.translator = make_translator(config.TRANSLATOR, config.TRANSLATE_URL, config.TRANSLATE_MODEL,
-                                          LANG, config.TRANSLATE_API_KEY)
+                                          config.TARGET_LANG, config.TRANSLATE_API_KEY)
         self.translator.ensure_running()
         problem = self.translator.check()
         if problem:
@@ -288,6 +301,7 @@ class Engine:
             log.info("Warming up the translation model (%s)...", config.TRANSLATE_MODEL)
             self.translator.warmup()
         self.tts = T.load(config)
+        self.piper: dict[str, T.TTS] = {}  # Piper voices for the languages the main engine does not speak
         self.separator: V.Separator | None = None
         self.encoder: V.SpeakerEncoder | None = None
         if config.SEPARATE:
@@ -318,6 +332,25 @@ class Engine:
         self.thread = threading.Thread(target=self._loop, name="strdub-worker", daemon=True)
         self.thread.start()
 
+    # ---- languages ----
+    def languages(self) -> list[str]:
+        return T.languages(config, self.tts)
+
+    def tts_for(self, lang: str) -> T.TTS:
+        """The voice engine for a dub language: the main one if it speaks it, else that language's Piper voice."""
+        if T.base_lang(lang) in self.tts.languages:
+            return self.tts
+        b = T.base_lang(lang)
+        if b not in self.piper:
+            path = config.piper_voice_for(b)
+            log.info("Loading the Piper voice for %s (%s)...", b, path.stem)
+            self.piper[b] = T.PiperTTS(path, config.TTS_BASE_SPEED)
+        return self.piper[b]
+
+    def whisper_lang(self, lang: str) -> str | None:
+        b = T.base_lang(lang)
+        return b if b in self.whisper_langs else None
+
     # ---- API side ----
     def job(self, video_id: str, create: bool = True) -> Job | None:
         with self.jobs_lock:
@@ -331,10 +364,16 @@ class Engine:
             return j
 
     def poll(self, video_id: str, t: float | None, since: int, retry: bool = False, mode: str = "dub",
-             play: bool = True) -> dict:
+             play: bool = True, target: str | None = None) -> dict:
         if play:  # the video is playing (or waiting for its dub): the server must not go idle
             self.last_activity = time.time()
         j = self.job(video_id)
+        target = target or config.TARGET_LANG
+        if target != j.target:
+            j.set_target(target)
+            for key in list(self.tr_futures):  # a copy: the worker thread changes the dict too
+                if key[0] == video_id:
+                    self.tr_futures.pop(key, None)
         with j.lock:
             if mode != j.mode:
                 j.mode = mode
@@ -650,11 +689,11 @@ class Engine:
         sp.ref_dur += d
         sp.locked = sp.ref_dur >= V.REF_LOCK
 
-    def _voice(self, job: Job, u: Unit) -> Path | str | None:
+    def _voice(self, job: Job, u: Unit, tts: T.TTS) -> Path | str | None:
         """Whose voice reads the sentence: the speaker's own (a clone) if their reference is clean
         enough; otherwise a built-in studio voice picked by pitch (female/male); if the speaker is
         unknown, the voice of whoever speaks most; failing that, the engine's default voice (None)."""
-        if not self.tts.clones:
+        if not tts.clones:
             return None
         sp = job.speaker(u.spk)
         ready = [s for s in job.speakers if s.ref_dur >= V.REF_READY]
@@ -709,70 +748,72 @@ class Engine:
         return out, V.SEP_SR, True
 
     # ---- translation ----
-    def _translation(self, job: Job, u: Unit) -> str:
-        fut = self.tr_futures.pop((job.video_id, u.id), None)
+    def _translation(self, job: Job, u: Unit, lang: str) -> str:
+        fut = self.tr_futures.pop((job.video_id, lang, u.id), None)
         if fut is not None:
             try:
                 return fut.result()
             except Exception:
                 pass  # the prefetch failed: try again below
-        return self.translator.translate(u.text, job.lang or "en")
+        return self.translator.translate(u.text, job.lang or "en", target=lang)
 
-    def _prefetch_translation(self, job: Job, after: Unit) -> None:
+    def _prefetch_translation(self, job: Job, after: Unit, lang: str) -> None:
         """Starts translating the next pending sentence in the background."""
         with job.lock:
             nxt = next((x for x in job.units if x.start > after.start and x.status == "pending"), None)
             if nxt is None:
                 return
-            key, text, lang = (job.video_id, nxt.id), nxt.text, job.lang or "en"
+            key, text, src = (job.video_id, lang, nxt.id), nxt.text, job.lang or "en"
         if key in self.tr_futures:
             return
         while len(self.tr_futures) >= 4:  # if playback jumped, old prefetches go unused
             self.tr_futures.pop(next(iter(self.tr_futures)))
-        self.tr_futures[key] = self.tr_pool.submit(self.translator.translate, text, lang)
+        self.tr_futures[key] = self.tr_pool.submit(self.translator.translate, text, src, None, lang)
 
-    def _shorten(self, job: Job, text: str, tr: str, est: float, target: float) -> str | None:
-        """Asks for a word-limited short translation when the dub will not fit the target time."""
+    def _shorten(self, job: Job, text: str, tr: str, est: float, goal: float, lang: str) -> str | None:
+        """Asks for a word-limited short translation when the dub will not fit the goal time."""
         words = len(tr.split())
-        n = max(2, int(words * target * FIT_SPEED / est))
+        n = max(2, int(words * goal * FIT_SPEED / est))
         if n >= words:
             return None
-        short = self.translator.translate(text, job.lang or "en", max_words=n)
-        if short and len(normalize(short, LANG)) < len(normalize(tr, LANG)) * 0.95:
+        short = self.translator.translate(text, job.lang or "en", max_words=n, target=lang)
+        if short and len(normalize(short, lang)) < len(normalize(tr, lang)) * 0.95:
             return short
         return None
 
     # ---- speech ----
-    def _learn_cps(self, key: str, cps: float) -> None:
-        for k in (key, self.tts.name):  # per voice and the engine's overall mean
+    def _learn_cps(self, key: str, base: str, cps: float) -> None:
+        for k in (key, base):  # per voice, and the engine's mean in that language
             old = self.cps.get(k)
             self.cps[k] = cps if old is None else old * 0.8 + cps * 0.2
 
-    def _synth(self, text: str, speed: float, voice: Path | str | None) -> tuple[np.ndarray, int]:
-        x, sr = self.tts.synth(text, speed=speed, voice=voice)
+    def _synth(self, text: str, speed: float, voice: Path | str | None, tts: T.TTS,
+               lang: str) -> tuple[np.ndarray, int]:
+        x, sr = tts.synth(text, lang, speed=speed, voice=voice)
         x = squeeze_pauses(trim(x, sr), sr)
-        if self.tts.cheap or x.size < 0.3 * sr or self.verify_lang is None:
+        wl = self.whisper_lang(lang)
+        if tts.cheap or x.size < 0.3 * sr or wl is None:
             return x, sr
         # A cloning model now and then swallows a word, makes one up or adds one at the end ("Wow."):
         # transcribe it back with Whisper and check.
-        x, err = self._verify(text, x, sr)
+        x, err = self._verify(text, x, sr, lang, wl)
         if err > VERIFY_RETRY:
-            x2, sr2 = self.tts.synth(text, speed=speed, voice=voice)
-            x2, err2 = self._verify(text, squeeze_pauses(trim(x2, sr2), sr2), sr2)
+            x2, sr2 = tts.synth(text, lang, speed=speed, voice=voice)
+            x2, err2 = self._verify(text, squeeze_pauses(trim(x2, sr2), sr2), sr2, lang, wl)
             log.info("    speech check: %.0f%% errors, made again: %.0f%%", 100 * err, 100 * err2)
             if err2 < err:
                 x = x2
         return x, sr
 
-    def _verify(self, text: str, x: np.ndarray, sr: int) -> tuple[np.ndarray, float]:
+    def _verify(self, text: str, x: np.ndarray, sr: int, lang: str, wl: str) -> tuple[np.ndarray, float]:
         """(the audio with extra words appended at the end cut off, character error rate)"""
-        segs, _ = self.asr.model.transcribe(V.resample(x, sr, 16000), language=self.verify_lang, beam_size=1,
+        segs, _ = self.asr.model.transcribe(V.resample(x, sr, 16000), language=wl, beam_size=1,
                                             word_timestamps=True, condition_on_previous_text=False,
                                             vad_filter=False)
-        ref, hyp, ends = _words(text), [], []
+        ref, hyp, ends = _words(text, lang), [], []
         for sg in segs:
             for w in sg.words or []:
-                for tok in _words(w.word):
+                for tok in _words(w.word, lang):
                     hyp.append(tok)
                     ends.append(w.end)
         if not ref or not hyp:
@@ -792,10 +833,13 @@ class Engine:
         """Subtitles-only mode: the sentence is translated, not voiced (switching to voice reuses it)."""
         with job.lock:
             u = next(x for x in job.units if x.id == uid)
+            lang = job.target
         t0 = time.time()
-        tr = self._translation(job, u)
-        self._prefetch_translation(job, u)
+        tr = self._translation(job, u, lang)
+        self._prefetch_translation(job, u, lang)
         with job.lock:
+            if job.target != lang:  # the dub language changed meanwhile: this translation is not wanted
+                return
             u.tr, u.status = tr, ("text" if tr else "empty")
             u.v = job.bump()
         log.info("[%s] %s  %s  ->  %s  (subtitles, translation %.2fs)", job.video_id, _ts(u.start), u.text[:50],
@@ -806,53 +850,55 @@ class Engine:
     def _dub(self, job: Job, uid: int) -> None:
         with job.lock:
             u = next(x for x in job.units if x.id == uid)
-            text, slot = u.text, u.slot
+            text, slot, lang = u.text, u.slot, job.target
             have = u.tr if u.status == "text" else None  # translated earlier in subtitles mode
+        tts = self.tts_for(lang)
         t0 = time.time()
-        tr = have if have is not None else self._translation(job, u)
-        self._prefetch_translation(job, u)
+        tr = have if have is not None else self._translation(job, u, lang)
+        self._prefetch_translation(job, u, lang)
         t1 = time.time()
         status, dur, speech, speed, short, again, bg = "empty", 0.0, 0.0, 1.0, False, False, False
         vname = "-"
         if tr:
             target = slot * 0.95
-            voice = self._voice(job, u)
+            voice = self._voice(job, u, tts)
             vname = ("clone" if isinstance(voice, Path) else voice) if voice else "default"
-            key = f"{self.tts.name}:{voice.stem if isinstance(voice, Path) else (voice or '-')}"
-            spoken = normalize(tr, LANG)  # subtitles keep the digits; the voice gets words
+            base = f"{tts.name}:{lang}"
+            key = f"{base}:{voice.stem if isinstance(voice, Path) else (voice or '-')}"
+            spoken = normalize(tr, lang)  # subtitles keep the digits; the voice gets words
             # 1) If the speaking rate is known, a dub that will not fit is caught before synthesis.
-            cps = self.cps.get(key) or self.cps.get(self.tts.name)
+            cps = self.cps.get(key) or self.cps.get(base)
             est = len(spoken) / cps if cps else None
             if est and target > 0 and est > target * SHORTEN_AT:
-                s2 = self._shorten(job, text, tr, est, target)
+                s2 = self._shorten(job, text, tr, est, target, lang)
                 if s2:
-                    tr, spoken, short = s2, normalize(s2, LANG), True
+                    tr, spoken, short = s2, normalize(s2, lang), True
                     est = len(spoken) / cps
             # If synthesizing again is expensive (XTTS), the needed speed is chosen up front.
-            if not self.tts.cheap and est and target > 0:
+            if not tts.cheap and est and target > 0:
                 speed = min(max(1.0, est / target), config.MAX_NATIVE_SPEED)
-            x, sr = self._synth(spoken, speed, voice)
+            x, sr = self._synth(spoken, speed, voice, tts, lang)
             # The cloning model rarely babbles (long silence, repeats): if far longer than expected, once more.
             if est and x.size / sr > max(2.2 * est / speed, est / speed + 2.5):
-                x, sr = self._synth(spoken, speed, voice)
+                x, sr = self._synth(spoken, speed, voice, tts, lang)
                 again = True
             if x.size > 0.3 * sr:
-                self._learn_cps(key, len(spoken) / (x.size / sr * speed))
+                self._learn_cps(key, base, len(spoken) / (x.size / sr * speed))
             need = (x.size / sr) / target if target > 0 else 1.0
             # 2) If the estimate missed, shorten once more.
             if need > SHORTEN_AT and not short:
-                s2 = self._shorten(job, text, tr, x.size / sr, target)
+                s2 = self._shorten(job, text, tr, x.size / sr, target, lang)
                 if s2:
-                    ratio = len(normalize(s2, LANG)) / max(1, len(spoken))
-                    tr, spoken, short = s2, normalize(s2, LANG), True
-                    if not self.tts.cheap:
+                    ratio = len(normalize(s2, lang)) / max(1, len(spoken))
+                    tr, spoken, short = s2, normalize(s2, lang), True
+                    if not tts.cheap:
                         speed = min(max(1.0, speed * need * ratio), config.MAX_NATIVE_SPEED)
-                    x, sr = self._synth(spoken, speed, voice)
+                    x, sr = self._synth(spoken, speed, voice, tts, lang)
                     need = (x.size / sr) / target
             # 3) Close the rest first with natural speed (cheap engines only), then by stretching with the pitch kept.
-            if need > 1.03 and self.tts.cheap:
+            if need > 1.03 and tts.cheap:
                 speed = min(need, config.MAX_NATIVE_SPEED)
-                x, sr = self._synth(spoken, speed, voice)
+                x, sr = self._synth(spoken, speed, voice, tts, lang)
                 need = (x.size / sr) / target
             if need > 1.02:
                 st = min(need, config.MAX_STRETCH)
@@ -861,11 +907,14 @@ class Engine:
             if x.size:
                 speech = x.size / sr
                 clip, csr, bg = self._mix(job, u, x, sr)
-                path = job.clip_path(uid)
+                path = job.clip_path(uid, lang)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 write_opus(path, clip, csr, "128k" if bg else "64k")
                 status, dur = "ready", clip.shape[-1] / csr
         with job.lock:
+            if job.target != lang:  # the dub language changed meanwhile: this clip is not wanted
+                job.clip_path(uid, lang).unlink(missing_ok=True)
+                return
             u.tr, u.status, u.dur, u.speed, u.speech, u.bg = tr, status, dur, speed, speech, bg
             u.v = job.bump()
         log.info("[%s] %s S%s  %s  ->  %s  (%s, translation %.2fs, speech %.2fs, speed x%.2f%s%s%s)",
@@ -876,8 +925,8 @@ class Engine:
             job.save()
 
 
-def _words(s: str) -> list[str]:
-    s = fold_case(normalize(s, LANG), LANG)
+def _words(s: str, lang: str) -> list[str]:
+    s = fold_case(normalize(s, lang), lang)
     return re.sub(r"[^\w ]+", " ", s).split()
 
 

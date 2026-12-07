@@ -146,6 +146,9 @@
   "problem_config_invalid": {
     "message": "ayar dosyası hatalı: {0}"
   },
+  "problem_target_unsupported": {
+    "message": "ses modelleri bu dile dublaj yapamıyor ({0})"
+  },
   "problem_loading": {
     "message": "modeller yükleniyor…"
   },
@@ -275,6 +278,12 @@
   "enabledDesc": {
     "message": "Kapalıyken YouTube'a hiç dokunmaz"
   },
+  "dubLang": {
+    "message": "Dublaj dili"
+  },
+  "dubLangHint": {
+    "message": "Açık videoya hemen uygulanır; yeni dil hazırlanırken video bekler"
+  },
   "outputHint": {
     "message": "Açık videoya da hemen uygulanır"
   },
@@ -303,7 +312,7 @@
     "message": "Dublaj çalarken orijinal sesin seviyesi"
   },
   "duckDescBg": {
-    "message": "Dublaj çalarken orijinal konuşmanın seviyesi; müzik ve ortam sesi korunur"
+    "message": "Orijinal konuşmanın seviyesi; müzik korunur"
   },
   "subs": {
     "message": "Altyazı"

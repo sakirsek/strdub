@@ -36,12 +36,15 @@
   </section>
 
   <div class="settings">
-    <div class="row">
-      <div class="label">
-        <label for="enabled" data-i18n="enabled"></label>
-        <span class="desc" data-i18n="enabledDesc"></span>
-      </div>
+    <div class="row" data-i18n-title="enabledDesc">
+      <label class="lbl" for="enabled" data-i18n="enabled"></label>
       <input type="checkbox" role="switch" class="switch" id="enabled" />
+    </div>
+
+    <!-- Filled from the server's languages (/health "targets"), remembered for when the server is off -->
+    <div class="row" id="langRow" data-i18n-title="dubLangHint" hidden>
+      <label class="lbl" for="dubLang" data-i18n="dubLang"></label>
+      <select id="dubLang" class="select"></select>
     </div>
 
     <div class="row" role="radiogroup" aria-labelledby="outLbl" data-i18n-title="outputHint">
@@ -72,14 +75,13 @@
     <div class="row col last" id="subsRow">
       <div class="label-line">
         <label for="subs" data-i18n="subs"></label>
-        <input type="checkbox" role="switch" class="switch" id="subs" aria-describedby="subsDesc" />
+        <input type="checkbox" role="switch" class="switch" id="subs" />
       </div>
       <div class="label-line size">
         <label for="subSize" data-i18n="subSize"></label>
-        <input type="range" id="subSize" min="70" max="200" step="10" />
+        <input type="range" id="subSize" min="70" max="200" step="10" data-i18n-title="subsDesc" />
         <span class="mono accent" id="subSizeVal"></span>
       </div>
-      <span class="desc" id="subsDesc" data-i18n="subsDesc"></span>
     </div>
   </div>
 

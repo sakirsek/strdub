@@ -71,7 +71,8 @@ def _path(key: str, default: Path) -> Path:
 
 
 # ---- languages ----
-# The language to dub into (ISO 639-1 code, e.g. "tr", "de", "es", "ja").
+# The default language to dub into (ISO 639-1 code, e.g. "tr", "de", "es", "ja"). The extension's popup can
+# pick another one per browser, among the languages the voice engine speaks (see languages in tts.py).
 TARGET_LANG = _str("target_lang", "tr").lower()
 # The videos' language: "auto" lets Whisper detect it per video; set e.g. "en" to skip detection.
 SOURCE_LANG = _str("source_lang", "auto").lower()
@@ -108,20 +109,42 @@ DEMUCS_MODEL = _str("demucs_model", "htdemucs")
 SPEAKER_THRESHOLD = _float("speaker_threshold", 0.45)
 
 
-def _piper_voice() -> Path:
-    """The Piper voice: as configured (a file or a voice name in models/piper), else the first one
-    downloaded for the target language, preferring medium quality."""
+def piper_lang(path: Path) -> str:
+    """A Piper voice's language, from its name: de_DE-thorsten-medium.onnx -> de."""
+    return path.name.split("_")[0].lower()
+
+
+def _configured_piper_voice() -> Path | None:
     v = _str("piper_voice", "")
-    if v:
-        p = Path(v)
-        if not p.suffix:
-            p = p.with_name(p.name + ".onnx")
-        return p if p.is_absolute() else (PIPER_DIR / p if len(p.parts) == 1 else ROOT / p)
-    found = sorted(PIPER_DIR.glob(f"{TARGET_LANG}_*.onnx"), key=lambda q: ("-medium" not in q.name, q.name))
-    return found[0] if found else PIPER_DIR / f"{TARGET_LANG}_(none).onnx"
+    if not v:
+        return None
+    p = Path(v)
+    if not p.suffix:
+        p = p.with_name(p.name + ".onnx")
+    return p if p.is_absolute() else (PIPER_DIR / p if len(p.parts) == 1 else ROOT / p)
 
 
-PIPER_VOICE = _piper_voice()
+def piper_voice_for(lang: str) -> Path:
+    """The Piper voice for a language: the configured one if it is in that language, else the first one
+    downloaded for it, preferring medium quality. The path may not exist (nothing downloaded)."""
+    lang = lang.lower().split("-")[0]
+    p = _configured_piper_voice()
+    if p is not None and piper_lang(p) == lang:
+        return p
+    found = sorted(PIPER_DIR.glob(f"{lang}_*.onnx"), key=lambda q: ("-medium" not in q.name, q.name))
+    return found[0] if found else PIPER_DIR / f"{lang}_(none).onnx"
+
+
+def piper_langs() -> list[str]:
+    """Languages that have a Piper voice on disk."""
+    voices = list(PIPER_DIR.glob("*_*.onnx"))
+    p = _configured_piper_voice()
+    if p is not None and p.exists():
+        voices.append(p)
+    return sorted({piper_lang(v) for v in voices})
+
+
+PIPER_VOICE = _configured_piper_voice() or piper_voice_for(TARGET_LANG)
 
 # ---- server ----
 HOST = _str("host", "127.0.0.1")
@@ -145,9 +168,10 @@ MAX_STRETCH = 1.1
 # How far (s) the dub may run past the end of its sentence.
 SLOT_TAIL = 1.5
 
-# Cached work is redone when any of these change.
+# Cached work is redone when any of these change. (The dub language is kept per video: changing it redoes
+# only the translations and clips.)
 PIPELINE_SIGNATURE = "|".join([
-    "v1", TARGET_LANG, WHISPER_MODEL, TRANSLATOR, TRANSLATE_MODEL, TTS_ENGINE, PIPER_VOICE.name,
+    "v2", WHISPER_MODEL, TRANSLATOR, TRANSLATE_MODEL, TTS_ENGINE, PIPER_VOICE.name if TTS_ENGINE == "piper" else "",
     str(TTS_BASE_SPEED), str(SEPARATE), DEMUCS_MODEL, str(SPEAKER_THRESHOLD),
     str(MAX_NATIVE_SPEED), str(MAX_STRETCH), str(SLOT_TAIL),
 ])

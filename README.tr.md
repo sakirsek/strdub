@@ -17,7 +17,8 @@ sürece hiçbir şey dışarı gitmez ve ödenecek bir ücret yoktur.
   ilerisini hazırlar. Her dublaj cümlesi, orijinal cümlenin başladığı ana sabitlenir. Çeviri uzun kalacaksa
   StrDub önce daha kısa bir çeviri ister, sonra sesi biraz hızlandırır; son çare olarak o cümle için videoyu
   hafifçe yavaşlatır. Hazır olmayan bir yere atlarsanız video bekler, ses geride kalmaz.
-- **İstediğiniz dil, istediğiniz model.** Hedef dil bir ayardır. Konuşma tanıma için herhangi bir
+- **İstediğiniz dil, istediğiniz model.** Dublaj dilini eklentinin penceresinden seçersiniz; video oynarken
+  değiştirirseniz yalnızca çeviri ve ses yeniden hazırlanır. Konuşma tanıma için herhangi bir
   [faster-whisper](https://github.com/SYSTRAN/faster-whisper) modeli kullanılabilir. Çeviri,
   [Ollama](https://ollama.com)'daki herhangi bir modelle ya da OpenAI uyumlu herhangi bir sunucuyla çalışır:
   LM Studio, llama.cpp, vLLM, OpenRouter, OpenAI. Ses için XTTS v2 (klonlama, 17 dil) ya da
@@ -62,8 +63,8 @@ yeni açıldıysa 2 dakikaya kadar). Sonrasında ilk cümleler yaklaşık 10 san
 devam eder.
 
 Oynatıcının sağ altındaki düğme dublajı açıp kapatır ve ses ile altyazı arasında geçiş yapar. Araç çubuğundaki
-pencerede ayarlar bulunur: önce sor ya da otomatik dublajla, ses ya da yalnızca altyazı, dublaj sırasında orijinal
-sesin seviyesi, altyazı boyutu ve önbellek. Sunucu da buradan durdurulabilir.
+pencerede ayarlar bulunur: dublaj dili, önce sor ya da otomatik dublajla, ses ya da yalnızca altyazı, dublaj
+sırasında orijinal sesin seviyesi, altyazı boyutu ve önbellek. Sunucu da buradan durdurulabilir.
 
 **`StrDub.cmd`** sunucuyu sistem tepsisinde kendiniz başlatmanızı sağlar (gri = yükleniyor, kehribar = hazır,
 mercan = sorun var). Tepsi menüsünden ayar dosyasını, önbellek klasörünü ve günlüğü açabilir, **Windows ile
@@ -78,7 +79,7 @@ kılar.
 
 | Anahtar | Varsayılan | |
 |---|---|---|
-| `target_lang` | `tr` | Dublaj dili (ISO 639-1). |
+| `target_lang` | `tr` | Varsayılan dublaj dili (ISO 639-1); pencereden başka bir dil seçilebilir. |
 | `source_lang` | `auto` | Videoların dili; `auto` her videoda dili kendisi bulur. |
 | `whisper_model` | `large-v3-turbo` | Herhangi bir faster-whisper modeli ya da yerel bir CTranslate2 klasörü. |
 | `translator` | `ollama` | `ollama` ya da OpenAI uyumlu herhangi bir sunucu için `openai`. |
@@ -95,17 +96,21 @@ kılar.
 
 ### Diller
 
-Dile bağlı her şeyi `target_lang` belirler: çeviri istemi, sesin dili, seslendirmeden sonraki konuşma kontrolü ve
-seslendirmeden önceki metin temizliği.
+Penceredeki **Dublaj dili** menüsü, ses modellerinin konuşabildiği dilleri listeler; başka bir dil seçene kadar
+`target_lang` kullanılır. Dil; çeviri istemini, sesin dilini, seslendirmeden sonraki konuşma kontrolünü ve
+seslendirmeden önceki metin temizliğini belirler. Açık bir videoda dili değiştirirseniz transkript ve
+konuşmacıların sesleri korunur; çeviri ve ses, oynatma noktasından itibaren yeniden hazırlanır ve yeni dil hazır
+olana kadar video bekler.
 
 - **XTTS v2** İngilizce, İspanyolca, Fransızca, Almanca, İtalyanca, Portekizce, Lehçe, Türkçe, Rusça,
   Felemenkçe, Çekçe, Arapça, Çince, Macarca, Korece, Japonca ve Hintçe konuşur.
-- **Piper** 50'den fazla dili, her biri için sabit bir sesle (klonlamasız) kapsar. Diliniz için sesleri
-  `backend/` klasöründe `uv run python -m strdub.download --list-voices` ile listeleyebilirsiniz.
+- **Piper** 50'den fazla dili, her biri için sabit bir sesle (klonlamasız) kapsar. XTTS'in konuşmadığı bir dili
+  sunmak için `backend/` klasöründe o dilin Piper sesini indirin: `uv run python -m strdub.download --lang sw`
+  (sesleri `--list-voices --lang sw` ile listeleyebilirsiniz). Sunucu yeniden başlayınca dil menüde görünür.
 - Çeviri modellerinin dil kapsamı değişir; TranslateGemma 55 dili kapsar.
 
-Dili ya da modelleri değiştirdikten sonra, yeni ayarların gerektirdiklerini indirmek için `setup.cmd`'yi yeniden
-çalıştırın (ya da `backend/` içinde `uv run python -m strdub.download`).
+Modelleri değiştirdikten sonra, yeni ayarların gerektirdiklerini indirmek için `setup.cmd`'yi yeniden çalıştırın
+(ya da `backend/` içinde `uv run python -m strdub.download`).
 
 ### Bellek
 

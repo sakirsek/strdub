@@ -11,12 +11,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from . import config
+from . import tts as T
 from .problem import Problem
 
 engine = None
 load_error: Problem | None = None
 on_shutdown = None  # the tray app hooks its own shutdown here; without it the process ends
 _VID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_LANG = r"^[a-z]{2,3}(-[a-z]{2,4})?$"
 log = logging.getLogger("strdub")
 
 
@@ -89,10 +91,11 @@ def health():
         "loading": engine is None and load_error is None,
         **(p.json() if p else {"problem": None, "problem_code": None, "problem_arg": None}),
         "source": config.SOURCE_LANG,
-        "target": config.TARGET_LANG,
+        "target": config.TARGET_LANG,  # the default; the extension can ask for any of "targets"
+        "targets": engine.languages() if engine else T.languages(config),
         "whisper": config.WHISPER_MODEL,
         "translator": config.TRANSLATE_MODEL,
-        "tts": (engine.tts.name if engine.tts.clones else f"{engine.tts.name}:{config.PIPER_VOICE.stem}") if engine else None,
+        "tts": (engine.tts.name if engine.tts.clones else f"{engine.tts.name}:{engine.tts.voice_name}") if engine else None,
         "clone": bool(engine and engine.tts.clones),
         "background": bool(engine and engine.separator is not None),
         "idle_exit_min": config.IDLE_EXIT_MIN,
@@ -101,9 +104,14 @@ def health():
 
 @app.get("/jobs/{video_id}")
 def poll(video_id: str, t: float | None = None, since: int = 0, retry: bool = Query(False),
-         mode: str = Query("dub", pattern="^(dub|subs)$"), play: bool = Query(True)):
+         mode: str = Query("dub", pattern="^(dub|subs)$"), play: bool = Query(True),
+         target: str | None = Query(None, pattern=_LANG)):
     _check(video_id)
-    return _engine().poll(video_id, t, since, retry, mode, play)
+    eng = _engine()
+    if target and target not in eng.languages():
+        raise HTTPException(400, Problem("target_unsupported",
+                                         f"The voice models cannot dub into '{target}'", target).json())
+    return eng.poll(video_id, t, since, retry, mode, play, target)
 
 
 @app.post("/shutdown")
@@ -119,9 +127,10 @@ def shutdown(x_strdub: str | None = Header(None), origin: str | None = Header(No
 
 
 @app.get("/jobs/{video_id}/clips/{uid}")
-def clip(video_id: str, uid: int):
+def clip(video_id: str, uid: int, target: str | None = Query(None, pattern=_LANG)):
     _check(video_id)
     job = _engine().job(video_id, create=False)
-    if job is None or not job.clip_path(uid).exists():
+    path = job.clip_path(uid, target) if job is not None else None
+    if path is None or not path.exists():
         raise HTTPException(404, "No such clip")
-    return FileResponse(job.clip_path(uid), media_type="audio/ogg")
+    return FileResponse(path, media_type="audio/ogg")

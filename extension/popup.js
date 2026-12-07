@@ -1,4 +1,5 @@
-const DEFAULTS = { enabled: true, mode: 'ask', duck: 0.15, subs: true, output: 'dub', subSize: 100, userStopped: false };
+const DEFAULTS = { enabled: true, mode: 'ask', duck: 0.15, subs: true, output: 'dub', subSize: 100, userStopped: false,
+  dubLang: null };
 const $ = (id) => document.getElementById(id);
 const T = (key, ...args) => (chrome.i18n.getMessage(key) || key).replace(/\{(\d)\}/g, (_, i) => args[i] ?? '');
 let settings = { ...DEFAULTS };
@@ -14,6 +15,33 @@ function localize() {
   for (const e of document.querySelectorAll('[data-i18n]')) e.textContent = T(e.dataset.i18n);
   for (const e of document.querySelectorAll('[data-i18n-title]')) e.title = T(e.dataset.i18nTitle);
   for (const e of document.querySelectorAll('[data-i18n-aria-label]')) e.setAttribute('aria-label', T(e.dataset.i18nAriaLabel));
+}
+
+// Dub languages: the server lists the ones its voice models speak; kept for when it is off.
+let targets = [];
+let serverTarget = null;
+
+function langName(code) {
+  try {
+    const name = new Intl.DisplayNames([chrome.i18n.getUILanguage()], { type: 'language' }).of(code);
+    return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+  } catch {
+    return code.toUpperCase();
+  }
+}
+
+function paintLangs() {
+  const sel = $('dubLang');
+  const current = settings.dubLang || serverTarget;
+  const codes = [...new Set([...targets, ...(current ? [current] : [])])];
+  $('langRow').hidden = codes.length === 0;
+  const opts = codes.map((c) => [c, langName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const sig = opts.map(([c]) => c).join();
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig;
+    sel.replaceChildren(...opts.map(([c, name]) => new Option(name, c)));
+  }
+  if (current) sel.value = current;
 }
 
 function fmt(sec) {
@@ -75,7 +103,12 @@ async function checkServer() {
   if (r?.data) {
     health = r.data;
     startError = null;
-    if (health.target) chrome.storage.local.set({ target: health.target });
+    if (health.target && health.targets) {
+      serverTarget = health.target;
+      targets = health.targets;
+      chrome.storage.local.set({ serverTarget, targets });
+      paintLangs();
+    }
     if (server === 'stopping' && Date.now() - transitionAt < 15000) {
       // stopping: wait even if it still answers
     } else {
@@ -148,7 +181,7 @@ async function refreshVideo() {
   if (!show) return;
 
   const subsOnly = st.consent === 'subs';
-  const target = health?.target || st.target || '';
+  const target = st.target || settings.dubLang || health?.target || '';
   $('vtitle').textContent = st.title || st.vid;
   $('langs').textContent = `${(st.lang || '?').toUpperCase()} → ${target.toUpperCase()}${subsOnly ? ' · ' + T('subtitlesWord') : ''}`;
   const [done, total] = st.units || [0, 0];
@@ -209,6 +242,8 @@ function paintSubSize() {
 async function init() {
   localize();
   settings = await chrome.storage.local.get(DEFAULTS);
+  ({ targets, serverTarget } = await chrome.storage.local.get({ targets: [], serverTarget: null }));
+  paintLangs();
   $('enabled').checked = settings.enabled;
   $(settings.mode === 'auto' ? 'modeAuto' : 'modeAsk').checked = true;
   $(settings.output === 'subs' ? 'outSubs' : 'outDub').checked = true;
@@ -223,6 +258,10 @@ async function init() {
     chrome.storage.local.set({ enabled: settings.enabled });
     paintHeader();
     refreshVideo();
+  });
+  $('dubLang').addEventListener('change', (e) => {
+    settings.dubLang = e.target.value;
+    chrome.storage.local.set({ dubLang: settings.dubLang });
   });
   $('subs').addEventListener('change', (e) => {
     settings.subs = e.target.checked;

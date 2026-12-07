@@ -4,12 +4,14 @@
     uv run python -m strdub.download --list-voices    # Piper voices for target_lang
     uv run python -m strdub.download --piper-voice de_DE-thorsten-high
     uv run python -m strdub.download --with-piper     # also a Piper voice as XTTS's fallback
+    uv run python -m strdub.download --lang sw        # also a Piper voice for another language
 
 What is already there is skipped, and an interrupted download resumes where it stopped.
 
 * XTTS v2 (coqui/XTTS-v2), only after you accept the Coqui Public Model License (non-commercial use)
 * ECAPA speaker model (speechbrain/spkrec-ecapa-voxceleb, Apache-2.0), for XTTS's per-speaker voices
-* a Piper voice for target_lang (rhasspy/piper-voices), for tts = "piper"
+* a Piper voice for target_lang (rhasspy/piper-voices), for tts = "piper" or a language XTTS does not
+  speak; with --lang, one for that language too (the extension then offers it)
 * the translation model (`ollama pull`), for translator = "ollama"
 
 Whisper and Demucs download themselves the first time the server starts.
@@ -133,11 +135,6 @@ def fetch(url: str, dest: Path) -> None:
 
 # ---- the models ----
 def xtts(accept: bool) -> bool:
-    lang = config.TARGET_LANG
-    if xtts_lang(lang) is None:
-        print(f"! XTTS v2 does not speak '{lang}' (it speaks {', '.join(XTTS_LANGS)}).\n"
-              f"  Set tts = \"piper\" in config.toml and run this again.")
-        return False
     if all((config.XTTS_DIR / f).exists() for f in XTTS_FILES):
         print(f"XTTS v2: already in {config.XTTS_DIR}")
         return True
@@ -174,10 +171,10 @@ def piper_voices(catalog: dict, lang: str) -> list[dict]:
     return sorted(vs, key=lambda v: (order.get(v["quality"], 9), v["key"]))
 
 
-def piper(name: str | None) -> None:
-    lang = config.TARGET_LANG
-    if not name and config.PIPER_VOICE.exists():
-        print(f"Piper voice: already have {config.PIPER_VOICE.name}")
+def piper(name: str | None, lang: str) -> None:
+    have = config.piper_voice_for(lang)
+    if not name and have.exists():
+        print(f"Piper voice for '{lang}': already have {have.name}")
         return
     catalog = piper_catalog()
     if name:
@@ -223,13 +220,16 @@ def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m strdub.download", description=__doc__.split("\n\n")[0])
     ap.add_argument("--piper-voice", help="download this Piper voice (see --list-voices)")
     ap.add_argument("--with-piper", action="store_true", help="also download a Piper voice as XTTS's fallback")
-    ap.add_argument("--list-voices", action="store_true", help="list the Piper voices for target_lang")
+    ap.add_argument("--list-voices", action="store_true", help="list the Piper voices for target_lang (or --lang)")
+    ap.add_argument("--lang", help="also download a Piper voice for this language, so the extension can offer it "
+                                   "(for a language the main voice engine does not speak)")
     args = ap.parse_args()
     if config.FILE_ERROR:
         raise SystemExit(f"config.toml is invalid: {config.FILE_ERROR}")
+    lang = (args.lang or config.TARGET_LANG).lower()
 
     if args.list_voices:
-        for v in piper_voices(piper_catalog(), config.TARGET_LANG):
+        for v in piper_voices(piper_catalog(), lang):
             print(f"{v['key']:40} {v['quality']:8} {v['num_speakers']} speaker(s)")
         return
 
@@ -237,10 +237,15 @@ def main() -> None:
     if config.TTS_ENGINE == "xtts":
         if xtts(os.environ.get("COQUI_TOS_AGREED") == "1"):
             ecapa()
-        if args.with_piper or args.piper_voice:
-            piper(args.piper_voice)
+        if xtts_lang(config.TARGET_LANG) is None:
+            print(f"XTTS v2 does not speak '{config.TARGET_LANG}' (it speaks {', '.join(XTTS_LANGS)}): "
+                  "a Piper voice reads it.")
+        if args.with_piper or args.piper_voice or xtts_lang(config.TARGET_LANG) is None:
+            piper(args.piper_voice, config.TARGET_LANG)
     else:
-        piper(args.piper_voice)
+        piper(args.piper_voice, config.TARGET_LANG)
+    if args.lang and lang != config.TARGET_LANG:
+        piper(None, lang)
     if config.TRANSLATOR == "ollama":
         ollama()
     else:

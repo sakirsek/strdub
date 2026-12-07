@@ -1,9 +1,10 @@
 """Text-to-speech engines. Each one offers the same members:
 
-    name: str          engine name, shown in /health and logs
-    cheap: bool        synthesizing again is cheap (Piper yes; XTTS no, so it picks its speed up front)
-    clones: bool       it can speak in a speaker's own voice
-    synth(text, speed=1.0, voice=None) -> (mono float32 audio, sample rate)
+    name: str               engine name, shown in /health and logs
+    cheap: bool             synthesizing again is cheap (Piper yes; XTTS no, so it picks its speed up front)
+    clones: bool            it can speak in a speaker's own voice
+    languages: tuple[str]   the languages it speaks (ISO 639-1)
+    synth(text, lang, speed=1.0, voice=None) -> (mono float32 audio, sample rate)
 
 voice is a reference recording of the speaker (Path) or a built-in voice name (str); only cloning
 engines use it. To add an engine, write a class with these members and add a factory to ENGINES.
@@ -18,7 +19,7 @@ import numpy as np
 
 log = logging.getLogger("strdub")
 
-# The languages XTTS v2 speaks (its own codes).
+# The languages XTTS v2 speaks (its own codes; "zh-cn" is offered as "zh").
 XTTS_LANGS = ("en", "es", "fr", "de", "it", "pt", "pl", "tr", "ru", "nl", "cs", "ar", "zh-cn", "hu", "ko", "ja", "hi")
 
 
@@ -26,13 +27,19 @@ class TTS(Protocol):
     name: str
     cheap: bool
     clones: bool
+    languages: tuple[str, ...]
 
-    def synth(self, text: str, speed: float = 1.0, voice: Path | str | None = None) -> tuple[np.ndarray, int]: ...
+    def synth(self, text: str, lang: str, speed: float = 1.0,
+              voice: Path | str | None = None) -> tuple[np.ndarray, int]: ...
+
+
+def base_lang(code: str) -> str:
+    return code.lower().split("-")[0]
 
 
 def xtts_lang(code: str) -> str | None:
     code = code.lower()
-    if code.split("-")[0] == "zh":
+    if base_lang(code) == "zh":
         return "zh-cn"
     return code if code in XTTS_LANGS else None
 
@@ -47,12 +54,15 @@ class PiperTTS:
 
         if not model_path.exists():
             raise FileNotFoundError(f"No Piper voice at {model_path}. "
-                                    "Download one with: uv run python -m strdub.download")
+                                    "Download one with: uv run python -m strdub.download --lang <code>")
         self.voice = PiperVoice.load(model_path)
+        self.voice_name = model_path.stem
+        self.languages = (model_path.name.split("_")[0].lower(),)  # one voice, one language
         self.base_speed = base_speed
         self.sample_rate = self.voice.config.sample_rate
 
-    def synth(self, text: str, speed: float = 1.0, voice: Path | str | None = None) -> tuple[np.ndarray, int]:
+    def synth(self, text: str, lang: str, speed: float = 1.0,
+              voice: Path | str | None = None) -> tuple[np.ndarray, int]:
         from piper import SynthesisConfig
 
         cfg = SynthesisConfig(length_scale=1.0 / (self.base_speed * speed))
@@ -68,14 +78,11 @@ class XttsTTS:
     name = "xtts"
     cheap = False
     clones = True
+    languages = tuple("zh" if c == "zh-cn" else c for c in XTTS_LANGS)
     sample_rate = 24000
     DEFAULT_SPEAKER = "Aaron Dreschner"  # built-in studio voice used without a reference ("Damien Black" is too slow)
 
-    def __init__(self, model_dir: Path, device: str = "cuda", lang: str = "en"):
-        self.lang = xtts_lang(lang)
-        if self.lang is None:
-            raise ValueError(f"XTTS v2 does not speak '{lang}'. It speaks {', '.join(XTTS_LANGS)}; "
-                             "for other languages set tts = \"piper\" and download a Piper voice.")
+    def __init__(self, model_dir: Path, device: str = "cuda"):
         import torch
         from TTS.tts.configs.xtts_config import XttsConfig
         from TTS.tts.models.xtts import Xtts
@@ -117,11 +124,15 @@ class XttsTTS:
             lat = self._latents[key] = self.model.get_conditioning_latents(audio_path=[str(voice)])
         return lat
 
-    def synth(self, text: str, speed: float = 1.0, voice: Path | str | None = None) -> tuple[np.ndarray, int]:
+    def synth(self, text: str, lang: str, speed: float = 1.0,
+              voice: Path | str | None = None) -> tuple[np.ndarray, int]:
+        code = xtts_lang(lang)
+        if code is None:
+            raise ValueError(f"XTTS v2 does not speak '{lang}'")
         g, e = self._cond(voice)
         with self.torch.inference_mode():
             # A slightly low temperature: steadier, clearer pronunciation and fewer invented extra words.
-            out = self.model.inference(text, self.lang, g, e, speed=speed, enable_text_splitting=False,
+            out = self.model.inference(text, code, g, e, speed=speed, enable_text_splitting=False,
                                        temperature=0.65)
         w = out["wav"]
         w = w.float().cpu().numpy() if hasattr(w, "cpu") else np.asarray(w)
@@ -132,9 +143,18 @@ class XttsTTS:
 
 # engine name -> factory taking the config module
 ENGINES: dict[str, Callable] = {
-    "xtts": lambda c: XttsTTS(c.XTTS_DIR, c.TORCH_DEVICE, c.TARGET_LANG),
+    "xtts": lambda c: XttsTTS(c.XTTS_DIR, c.TORCH_DEVICE),
     "piper": lambda c: PiperTTS(c.PIPER_VOICE, c.TTS_BASE_SPEED),
 }
+# the languages of the engines that are not tied to one voice file
+ENGINE_LANGUAGES: dict[str, tuple[str, ...]] = {"xtts": XttsTTS.languages}
+
+
+def languages(cfg, engine: "TTS | None" = None) -> list[str]:
+    """The languages StrDub can dub into: those of the voice engine (the loaded one, or the configured one
+    before it loads), plus every language with a Piper voice on disk (Piper reads those the engine lacks)."""
+    own = engine.languages if engine is not None else ENGINE_LANGUAGES.get(cfg.TTS_ENGINE, ())
+    return sorted(set(own) | set(cfg.piper_langs()))
 
 
 def load(cfg) -> TTS:

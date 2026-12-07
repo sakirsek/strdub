@@ -95,12 +95,14 @@ class Translator:
     def release(self) -> None:
         """Free the model's memory when StrDub exits, if the backend allows it."""
 
-    def translate(self, text: str, src: str, max_words: int | None = None) -> str:
-        """With max_words, asks for a short dubbing translation of at most that many words."""
-        if src == self.target and not max_words:
+    def translate(self, text: str, src: str, max_words: int | None = None, target: str | None = None) -> str:
+        """Translates into target (default: the translator's own target language).
+        With max_words, asks for a short dubbing translation of at most that many words."""
+        tgt = target or self.target
+        if src == tgt and not max_words:
             return text
         prompt = (SHORT_PROMPT if max_words else PROMPT).format(
-            src=lang_name(src), s=src, tgt=lang_name(self.target), t=self.target, text=text, n=max_words,
+            src=lang_name(src), s=src, tgt=lang_name(tgt), t=tgt, text=text, n=max_words,
         )
         return clean(self._complete(prompt))
 

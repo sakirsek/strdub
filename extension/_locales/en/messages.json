@@ -146,6 +146,9 @@
   "problem_config_invalid": {
     "message": "the settings file is invalid: {0}"
   },
+  "problem_target_unsupported": {
+    "message": "the voice models cannot dub into this language ({0})"
+  },
   "problem_loading": {
     "message": "loading models…"
   },
@@ -255,10 +258,10 @@
     "message": "error"
   },
   "vReady": {
-    "message": "{0} / {1} sentences ready"
+    "message": "{0} / {1} ready"
   },
   "vTranslated": {
-    "message": "{0} / {1} sentences translated"
+    "message": "{0} / {1} translated"
   },
   "vFinding": {
     "message": "finding speech…"
@@ -267,13 +270,19 @@
     "message": "ready to the end"
   },
   "ahead": {
-    "message": "{0} ahead of the video"
+    "message": "{0} ahead"
   },
   "enabled": {
     "message": "StrDub on"
   },
   "enabledDesc": {
     "message": "When off, it does not touch YouTube at all"
+  },
+  "dubLang": {
+    "message": "Dub language"
+  },
+  "dubLangHint": {
+    "message": "Applies to the open video right away; the video waits while the new language is prepared"
   },
   "outputHint": {
     "message": "Applies to the open video right away"
@@ -288,7 +297,7 @@
     "message": "Subtitles only"
   },
   "newVideo": {
-    "message": "On a new video"
+    "message": "New videos"
   },
   "modeAsk": {
     "message": "Ask first"
@@ -303,7 +312,7 @@
     "message": "Level of the original audio while the dub plays"
   },
   "duckDescBg": {
-    "message": "Level of the original speech while the dub plays; music and ambience stay"
+    "message": "Level of the original speech; music is kept"
   },
   "subs": {
     "message": "Subtitles"

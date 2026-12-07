@@ -18,7 +18,7 @@ jobs:
           node-version: lts/*
       - name: Backend and extension message tests
         working-directory: backend
-        run: uv run --no-project --python 3.12 --with pytest --with httpx python -m pytest tests -q
+        run: uv run --no-project --python 3.12 --with pytest --with httpx --with numpy python -m pytest tests -q
       - name: Extension scripts parse
         shell: bash
         run: |

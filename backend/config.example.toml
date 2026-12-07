@@ -9,10 +9,10 @@
 # (or setup.cmd) to fetch what the new settings need.
 
 # ---- Languages ----
-# The language to dub into, as an ISO 639-1 code: tr, de, es, fr, it, pt, ja, ko, zh, ar, hi, ru...
-# With tts = "xtts" it must be one of XTTS's 17 languages:
+# The default language to dub into, as an ISO 639-1 code: tr, de, es, fr, it, pt, ja, ko, zh, ar, hi, ru...
+# The extension's popup can pick another one: it lists XTTS's 17 languages
 #   en es fr de it pt pl tr ru nl cs ar zh hu ko ja hi
-# Piper has voices for 50+ languages (uv run python -m strdub.download --list-voices).
+# plus every language with a Piper voice in models/piper (uv run python -m strdub.download --lang sw).
 target_lang = "tr"
 # The videos' language: "auto" detects it per video; set e.g. "en" to skip detection.
 source_lang = "auto"
